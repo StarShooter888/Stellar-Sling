@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Stellar Sling: Persistent Edition | by StarShooter</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #000; font-family: 'Segoe UI', sans-serif; color: #fff; user-select: none; touch-action: none; }
+        canvas { display: block; }
+
+        .overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: rgba(0,0,0,0.9); z-index: 100; backdrop-filter: blur(10px);
+        }
+        #device-select { z-index: 110; }
+        #menu-overlay { display: none; }
+
+        .box {
+            background: rgba(10, 10, 20, 0.95); padding: 30px; border-radius: 25px;
+            border: 2px solid #00ffcc; text-align: center; box-shadow: 0 0 50px rgba(0, 255, 204, 0.2);
+            max-width: 450px; width: 85%;
+        }
+
+        h1 { color: #00ffcc; text-transform: uppercase; letter-spacing: 6px; margin-bottom: 15px; font-size: 28px; }
+        h1 span { color: #ff007f; }
+
+        .btn {
+            background: #00ffcc; color: #000; border: none; padding: 12px 25px;
+            font-size: 16px; font-weight: bold; cursor: pointer; text-transform: uppercase;
+            border-radius: 50px; margin: 10px; transition: 0.3s; width: 200px;
+        }
+        .btn:hover { background: #fff; transform: translateY(-3px); box-shadow: 0 5px 15px rgba(255,255,255,0.3); }
+
+        input {
+            background: rgba(255,255,255,0.05); border: 1px solid #444; color: #fff;
+            padding: 10px; font-size: 16px; width: 80%; text-align: center; margin-bottom: 10px; border-radius: 10px;
+        }
+
+        .promo-section { margin-top: 10px; border-top: 1px solid #333; padding-top: 10px; }
+        #promo-input { width: 60%; font-size: 14px; border-color: #ff007f; }
+        .promo-btn { width: auto; padding: 8px 15px; font-size: 12px; background: #ff007f; color: #fff; }
+
+        .skin-picker { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 15px 0; max-height: 120px; overflow-y: auto; }
+        .skin-opt { width: 40px; height: 40px; border: 2px solid #333; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; background: #111; }
+        .skin-opt.active { border-color: #00ffcc; background: rgba(0,255,204,0.1); box-shadow: 0 0 15px #00ffcc; }
+
+        #tutorial { font-size: 13px; color: #888; margin-bottom: 15px; line-height: 1.4; }
+        .credits { font-size: 11px; color: #444; margin-top: 15px; letter-spacing: 2px; }
+
+        #ui { position: absolute; top: 20px; left: 20px; pointer-events: none; display: none; }
+        .hp-container { width: 220px; height: 12px; background: rgba(255,255,255,0.1); border-radius: 6px; overflow: hidden; border: 1px solid rgba(255,255,255,0.2); }
+        #hp-fill { height: 100%; background: linear-gradient(90deg, #ff007f, #00ffcc); width: 100%; transition: 0.3s; }
+        .stat-text { font-weight: bold; font-size: 20px; margin-top: 10px; }
+        #best-kills { font-size: 14px; color: #00ffcc; opacity: 0.8; }
+
+        #mobile-controls { position: absolute; bottom: 40px; width: 100%; display: none; justify-content: space-between; padding: 0 50px; box-sizing: border-box; pointer-events: none; }
+        .joy-base { width: 120px; height: 120px; background: rgba(255,255,255,0.05); border-radius: 50%; pointer-events: auto; border: 2px solid rgba(0,255,204,0.2); position: relative; }
+        .joy-stick { width: 45px; height: 45px; background: #00ffcc; border-radius: 50%; position: absolute; top: 37px; left: 37px; box-shadow: 0 0 20px #00ffcc; }
+        .m-action { display: flex; flex-direction: column; gap: 15px; pointer-events: auto; }
+        .m-btn { width: 70px; height: 70px; border-radius: 50%; border: 2px solid #fff; background: rgba(0,0,0,0.5); color: #fff; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="device-select" class="overlay">
+        <div class="box">
+            <h1>STELLAR <span>SLING</span></h1>
+            <p>Choose your control scheme:</p>
+            <button class="btn" onclick="initDevice('pc')">DESKTOP (WASD)</button>
+            <button class="btn" onclick="initDevice('mobile')" style="background: #ff007f; color: #fff;">MOBILE (TOUCH)</button>
+            <div class="credits">CREATOR: STARSHOOTER</div>
+        </div>
+    </div>
+
+    <div id="menu-overlay" class="overlay">
+        <div class="box">
+            <h1>MAIN MENU</h1>
+            <input type="text" id="nick-input" placeholder="PILOT NAME" maxlength="12" value="Ace">
+            
+            <div id="tutorial">
+                <b>PC:</b> [WASD] | [SPACE] Gravity | [F] Shoot<br>
+                <span style="color: #ff007f;">⚠️ Keyboard must be in ENGLISH!</span>
+            </div>
+
+            <div class="skin-picker" id="skin-picker"></div>
+
+            <div class="promo-section">
+                <input type="text" id="promo-input" placeholder="ENTER CODE">
+                <button class="btn promo-btn" onclick="checkCode()">REDEEM</button>
+            </div>
+
+            <button class="btn" id="start-btn">ENGAGE</button>
+            <div id="best-kills">BEST SESSION: 0 KILLS</div>
+            <div class="credits">CREATOR: STARSHOOTER</div>
+        </div>
+    </div>
+
+    <div id="ui">
+        <div style="font-size: 11px; letter-spacing: 1px;">SHIELD LEVEL</div>
+        <div class="hp-container"><div id="hp-fill"></div></div>
+        <div id="stat-kills" class="stat-text">KILLS: 0</div>
+    </div>
+
+    <div id="mobile-controls">
+        <div class="joy-base" id="joy-base"><div class="joy-stick" id="joy-stick"></div></div>
+        <div class="m-action">
+            <button class="m-btn" id="m-sling" style="border-color: #00ffcc;">SLING</button>
+            <button class="m-btn" id="m-fire" style="border-color: #ff007f;">FIRE</button>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let isMobile = false;
+        let isPlaying = false;
+        let player = null;
+        let bots = [];
+        let projectiles = [];
+        let asteroids = [];
+        let powerups = []; 
+        let camera = { x: 0, y: 0 };
+        let stars = [];
+        let bestKills = 0;
+
+        const G_ACTIVE = 0.8; 
+        const G_PASSIVE = 0.0; 
+        const THRUST = 0.35; 
+        const FRICTION = 0.992;
+        const MAX_HP = 200;
+
+        const keys = { w: false, a: false, s: false, d: false, space: false };
+        let joyVector = { x: 0, y: 0 };
+
+        const BOT_NAMES = ["X-Truder", "Nova", "Void_Walker", "Star_Lord", "Cosmic_Ray", "Nebula", "Quasar", "Alpha", "Shadow", "Z-100", "Interceptor", "Galactic_Fox", "Zenith", "Orbit", "Meteor", "Titan"];
+
+        const SKINS = [
+            { id: 0, locked: false, color: '#00ffcc', draw: (ctx, r) => {
+                ctx.fillStyle = '#00ffcc'; ctx.beginPath(); ctx.moveTo(0, -r*1.5); ctx.lineTo(-r, r); ctx.lineTo(0, r*0.5); ctx.lineTo(r, r); ctx.closePath(); ctx.fill();
+                ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke();
+            }},
+            { id: 1, locked: false, color: '#ff007f', draw: (ctx, r) => {
+                ctx.fillStyle = '#ff007f'; ctx.beginPath(); ctx.moveTo(0, -r*1.5); ctx.lineTo(-r*1.2, r*0.8); ctx.lineTo(-r*0.4, 0); ctx.lineTo(0, r*1.2); ctx.lineTo(r*0.4, 0); ctx.lineTo(r*1.2, r*0.8); ctx.closePath(); ctx.fill();
+                ctx.strokeStyle = '#fff'; ctx.stroke();
+            }},
+            { id: 2, locked: false, color: '#ffffff', draw: (ctx, r) => {
+                ctx.fillStyle = '#eee'; ctx.fillRect(-r, -r*0.3, r*2, r*0.6); ctx.fillStyle = '#fff'; ctx.fillRect(-r*0.4, -r*1.2, r*0.8, r*2.4);
+            }},
+            { id: 3, locked: false, color: '#ffff00', draw: (ctx, r) => {
+                ctx.fillStyle = '#ffff00'; ctx.beginPath(); ctx.arc(0, 0, r, Math.PI, 0); ctx.lineTo(0, -r*1.5); ctx.closePath(); ctx.fill();
+            }},
+            { id: 4, locked: false, color: '#007fff', draw: (ctx, r) => {
+                ctx.strokeStyle = '#007fff'; ctx.lineWidth = 3; ctx.strokeRect(-r, -r, r*2, r*2);
+            }},
+            { id: 5, locked: false, color: '#ff3300', draw: (ctx, r) => {
+                ctx.fillStyle = '#ff3300'; ctx.beginPath(); ctx.moveTo(-r*1.2, r); ctx.lineTo(-r, -r); ctx.lineTo(r, -r); ctx.lineTo(r*1.2, r); ctx.closePath(); ctx.fill();
+            }},
+            { id: 6, locked: false, color: '#8800ff', draw: (ctx, r) => {
+                ctx.strokeStyle = '#8800ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(-r, r); ctx.lineTo(r, r); ctx.closePath(); ctx.stroke();
+            }},
+            { id: 7, locked: false, color: '#00ff55', draw: (ctx, r) => {
+                ctx.fillStyle = '#00ff55'; ctx.beginPath(); ctx.arc(0, 0, r*0.9, 0, Math.PI*2); ctx.fill();
+            }},
+            { id: 8, locked: true, color: '#ffaa00', draw: (ctx, r) => { 
+                ctx.fillStyle = '#ffaa00'; ctx.beginPath(); ctx.moveTo(0, -r*2); ctx.lineTo(-r, 0); ctx.lineTo(0, r*2); ctx.lineTo(r, 0); ctx.closePath(); ctx.fill();
+                ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.fillStyle="#fff"; ctx.fillText("W", -5, 5);
+            }},
+            { id: 9, locked: true, color: '#00ffff', draw: (ctx, r) => { 
+                ctx.fillStyle = '#00ffff'; ctx.shadowBlur=10; ctx.shadowColor="#00ffff";
+                ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(-r, r); ctx.lineTo(r, r); ctx.closePath(); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(0, r); ctx.lineTo(-r, -r); ctx.lineTo(r, -r); ctx.closePath(); ctx.fill();
+                ctx.shadowBlur=0;
+            }}
+        ];
+        let currentSkinIndex = 0;
+
+        // --- ФУНКЦІЇ "АКАУНТУ" (LOCALSTORAGE) ---
+        function saveProfile() {
+            const data = {
+                nick: document.getElementById('nick-input').value,
+                best: bestKills,
+                unlocked8: !SKINS[8].locked,
+                unlocked9: !SKINS[9].locked,
+                lastSkin: currentSkinIndex
+            };
+            localStorage.setItem('stellar_sling_profile', JSON.stringify(data));
+        }
+
+        function loadProfile() {
+            const saved = localStorage.getItem('stellar_sling_profile');
+            if (saved) {
+                const data = JSON.parse(saved);
+                document.getElementById('nick-input').value = data.nick || "Ace";
+                bestKills = data.best || 0;
+                SKINS[8].locked = !data.unlocked8;
+                SKINS[9].locked = !data.unlocked9;
+                currentSkinIndex = data.lastSkin || 0;
+                document.getElementById('best-kills').innerText = `BEST SESSION: ${bestKills} KILLS`;
+            }
+        }
+
+        function checkCode() {
+            const input = document.getElementById('promo-input').value;
+            let found = false;
+            if(input === "WAndrey") { SKINS[8].locked = false; alert("Skin 9 Unlocked!"); found = true; }
+            if(input === "Release") { SKINS[9].locked = false; alert("Skin 10 Unlocked!"); found = true; }
+            if(found) { 
+                saveProfile(); 
+                setupSkinPicker(); 
+                document.getElementById('promo-input').value = ""; 
+            } else { alert("Invalid Code"); }
+        }
+
+        function initDevice(type) {
+            isMobile = type === 'mobile';
+            document.getElementById('device-select').style.display = 'none';
+            document.getElementById('menu-overlay').style.display = 'flex';
+            if(isMobile) document.getElementById('mobile-controls').style.display = 'flex';
+            loadProfile(); // Завантажуємо дані при вході в меню
+            setupSkinPicker();
+            generateStars();
+        }
+
+        function setupSkinPicker() {
+            const picker = document.getElementById('skin-picker');
+            picker.innerHTML = '';
+            SKINS.forEach((s, i) => {
+                if(s.locked) return;
+                const opt = document.createElement('div');
+                opt.className = `skin-opt ${i === currentSkinIndex ? 'active' : ''}`;
+                opt.innerHTML = `<canvas width="30" height="30"></canvas>`;
+                const sCtx = opt.querySelector('canvas').getContext('2d');
+                sCtx.translate(15,15); s.draw(sCtx, 8);
+                opt.onclick = () => {
+                    document.querySelectorAll('.skin-opt').forEach(el => el.classList.remove('active'));
+                    opt.classList.add('active');
+                    currentSkinIndex = i;
+                    saveProfile(); // Зберігаємо обраний скін
+                };
+                picker.appendChild(opt);
+            });
+        }
+
+        function generateStars() {
+            for(let i=0; i<300; i++) stars.push({ x: Math.random()*4000-2000, y: Math.random()*4000-2000, s: Math.random()*2 });
+        }
+
+        function startGame() {
+            saveProfile(); // Зберігаємо нік перед початком
+            isPlaying = true;
+            document.getElementById('menu-overlay').style.display = 'none';
+            document.getElementById('ui').style.display = 'block';
+            player = {
+                x: 400, y: 0, vx: 0, vy: -5, hp: MAX_HP, kills: 0, 
+                name: document.getElementById('nick-input').value || "Pilot",
+                skin: SKINS[currentSkinIndex], tethered: false, lastShot: 0, speedMult: 1 
+            };
+            bots = []; for(let i=0; i<6; i++) spawnBot();
+            asteroids = []; for(let i=0; i<15; i++) spawnAsteroid();
+            projectiles = []; powerups = []; 
+        }
+
+        function spawnBot() {
+            const a = Math.random()*Math.PI*2;
+            const randomName = BOT_NAMES[Math.floor(Math.random()*BOT_NAMES.length)];
+            bots.push({
+                x: Math.cos(a)*800, y: Math.sin(a)*800, vx: Math.sin(a)*2, vy: -Math.cos(a)*2,
+                hp: 50, name: randomName,
+                skin: SKINS[Math.floor(Math.random()*8)], 
+                lastShot: 0
+            });
+        }
+
+        function spawnAsteroid() {
+            const a = Math.random()*Math.PI*2;
+            const d = 600 + Math.random()*1000;
+            asteroids.push({ x: Math.cos(a)*d, y: Math.sin(a)*d, r: 30+Math.random()*40 });
+        }
+
+        function spawnPowerup() {
+            if (powerups.length > 5) return;
+            const a = Math.random()*Math.PI*2;
+            const d = 300 + Math.random()*700;
+            powerups.push({ x: Math.cos(a)*d, y: Math.sin(a)*d, type: Math.random() > 0.5 ? 'health' : 'speed' });
+        }
+
+        function shoot(ent) {
+            if(!ent || Date.now() - ent.lastShot < 350) return;
+            const ang = Math.atan2(ent.vy, ent.vx);
+            projectiles.push({
+                x: ent.x, y: ent.y, vx: ent.vx + Math.cos(ang)*14, vy: ent.vy + Math.sin(ang)*14,
+                owner: ent, color: ent.skin.color
+            });
+            ent.lastShot = Date.now();
+        }
+
+        window.onkeydown = (e) => { const k=e.key.toLowerCase(); if(k in keys) keys[k]=true; if(k===' ') keys.space=true; if(k==='f') shoot(player); };
+        window.onkeyup = (e) => { const k=e.key.toLowerCase(); if(k in keys) keys[k]=false; if(k===' ') keys.space=false; };
+        window.onmousedown = (e) => { if(e.button===0) keys.space=true; if(e.button===2) shoot(player); };
+        window.onmouseup = (e) => { if(e.button===0) keys.space=false; };
+        window.oncontextmenu = (e) => e.preventDefault();
+
+        const jBase = document.getElementById('joy-base'), jStick = document.getElementById('joy-stick');
+        jBase.ontouchmove = (e) => {
+            const t = e.touches[0], r = jBase.getBoundingClientRect();
+            const dx = t.clientX - (r.left + 60), dy = t.clientY - (r.top + 60);
+            const dist = Math.min(45, Math.hypot(dx, dy));
+            const ang = Math.atan2(dy, dx);
+            joyVector = { x: (Math.cos(ang)*dist)/45, y: (Math.sin(ang)*dist)/45 };
+            jStick.style.transform = `translate(${Math.cos(ang)*dist}px, ${Math.sin(ang)*dist}px)`;
+        };
+        jBase.ontouchend = () => { joyVector = {x:0,y:0}; jStick.style.transform = `translate(0,0)`; };
+        document.getElementById('m-sling').ontouchstart = () => keys.space = true;
+        document.getElementById('m-sling').ontouchend = () => keys.space = false;
+        document.getElementById('m-fire').ontouchstart = () => shoot(player);
+
+        function update() {
+            if(!isPlaying || !player) return;
+            const currentThrust = THRUST * player.speedMult;
+            if(!isMobile) {
+                if(keys.w) player.vy -= currentThrust; if(keys.s) player.vy += currentThrust;
+                if(keys.a) player.vx -= currentThrust; if(keys.d) player.vx += currentThrust;
+            } else { player.vx += joyVector.x * currentThrust; player.vy += joyVector.y * currentThrust; }
+
+            const d = Math.hypot(player.x, player.y);
+            const grav = keys.space ? G_ACTIVE : G_PASSIVE;
+            if(grav > 0) { player.vx -= (player.x/d) * grav; player.vy -= (player.y/d) * grav; player.tethered = true; }
+            else { player.tethered = false; }
+
+            player.x += player.vx; player.y += player.vy;
+            player.vx *= FRICTION; player.vy *= FRICTION;
+            camera.x += (player.x - camera.x)*0.1; camera.y += (player.y - camera.y)*0.1;
+
+            if(Math.random() < 0.005) spawnPowerup();
+            powerups.forEach((p, i) => {
+                if(Math.hypot(player.x - p.x, player.y - p.y) < 30) {
+                    if(p.type === 'health') player.hp = Math.min(MAX_HP, player.hp + 50);
+                    else if(p.type === 'speed') { player.speedMult = 1.8; setTimeout(() => player.speedMult = 1, 5000); }
+                    powerups.splice(i, 1);
+                }
+            });
+
+            bots.forEach(b => {
+                const bd = Math.hypot(b.x, b.y);
+                b.vx -= (b.x/bd)*0.15; b.vy -= (b.y/bd)*0.15; 
+                b.x += b.vx; b.y += b.vy;
+                if(Math.random() < 0.005) shoot(b);
+            });
+
+            projectiles.forEach((p, i) => {
+                p.x += p.vx; p.y += p.vy;
+                if(Math.hypot(p.x, p.y) > 2500) projectiles.splice(i,1);
+                const targets = p.owner === player ? bots : [player];
+                targets.forEach((t, ti) => {
+                    if(Math.hypot(p.x-t.x, p.y-t.y) < 25) {
+                        t.hp -= 25; projectiles.splice(i,1);
+                        if(t.hp <= 0) {
+                            if(p.owner === player) { 
+                                player.kills++; 
+                                document.getElementById('stat-kills').innerText = "KILLS: "+player.kills;
+                                // Оновлюємо рекорд в реальному часі
+                                if(player.kills > bestKills) {
+                                    bestKills = player.kills;
+                                    saveProfile();
+                                }
+                            }
+                            if(t === player) { isPlaying = false; location.reload(); }
+                            else { bots.splice(ti, 1); spawnBot(); }
+                        }
+                    }
+                });
+            });
+            document.getElementById('hp-fill').style.width = (player.hp/MAX_HP)*100 + "%";
+            if(d < 50) location.reload();
+        }
+
+        function draw() {
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            ctx.fillStyle = '#000'; ctx.fillRect(0,0,canvas.width, canvas.height);
+            ctx.save();
+            ctx.translate(canvas.width/2 - camera.x, canvas.height/2 - camera.y);
+            ctx.fillStyle = '#fff'; stars.forEach(s => ctx.fillRect(s.x, s.y, s.s, s.s));
+            ctx.shadowBlur = 40; ctx.shadowColor = '#fff'; ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.arc(0,0,50,0,Math.PI*2); ctx.fill(); ctx.shadowBlur = 0;
+            ctx.fillStyle = '#222'; ctx.strokeStyle = '#444';
+            asteroids.forEach(a => { ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI*2); ctx.fill(); ctx.stroke(); });
+
+            powerups.forEach(p => {
+                ctx.fillStyle = p.type === 'health' ? '#00ff55' : '#00aaff'; ctx.shadowBlur = 15; ctx.shadowColor = ctx.fillStyle;
+                ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = "#fff"; ctx.font = "bold 12px Arial"; ctx.textAlign="center";
+                ctx.fillText(p.type === 'health' ? "+" : "⚡", p.x, p.y+4); ctx.shadowBlur = 0;
+            });
+
+            [player, ...bots].forEach(e => {
+                if(!e) return;
+                ctx.save(); ctx.translate(e.x, e.y);
+                ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Arial'; ctx.textAlign='center'; ctx.fillText(e.name, 0, -25);
+                ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(-15, -20, 30, 3);
+                ctx.fillStyle = e === player ? '#00ffcc' : '#ff007f';
+                ctx.fillRect(-15, -20, (e.hp/(e===player?MAX_HP:50))*30, 3);
+                ctx.rotate(Math.atan2(e.vy, e.vx) + Math.PI/2);
+                e.skin.draw(ctx, 12); ctx.restore();
+                if(e.tethered) { ctx.strokeStyle = 'rgba(0,255,204,0.4)'; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(0,0); ctx.stroke(); }
+            });
+
+            projectiles.forEach(p => {
+                ctx.fillStyle = p.color; ctx.shadowBlur = 10; ctx.shadowColor = p.color;
+                ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI*2); ctx.fill(); ctx.shadowBlur = 0;
+            });
+            ctx.restore();
+        }
+
+        function loop() { update(); draw(); requestAnimationFrame(loop); }
+        document.getElementById('start-btn').onclick = startGame;
+        loop();
+    </script>
+</body>
+</html>
